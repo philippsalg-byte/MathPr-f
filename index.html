@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boxplot-Trainer | Mathematik in der Wirtschaftsschule (hep)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-math {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    /* Authentisches kariertes Mathematik-Häuschenpapier */
+    .math-paper-bg {
+      background-color: #ffffff;
+      background-image:
+        linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Custom Scrollbar für die sticky Formelsammlung */
+    .formula-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .formula-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .formula-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+    /* Verhindert Textmarkierung beim Ziehen im SVG */
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .svg-interactive {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Kopfzeile -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <!-- Boxplot Icon -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="3" x2="12" y2="7"></line>
+            <line x1="8" y1="3" x2="16" y2="3"></line>
+            <rect x="6" y="7" width="12" height="10" rx="1.5"></rect>
+            <line x1="6" y1="12" x2="18" y2="12"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Boxplot-Trainer</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Kapitel 11 Datenanalyse · hep Verlag Formelsammlung</p>
+        </div>
+      </div>
+
+      <!-- Fortschrittsanzeige -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-xl">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Gelöst:</span>
+          <span id="solvedCount" class="text-base font-bold text-emerald-800 font-mono-math">0</span>
+        </div>
+        <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Serie:</span>
+          <span id="streakCount" class="text-base font-bold text-amber-800 font-mono-math">0</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Haupt-Container: 2-Spalten-Layout -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LINKE SPALTE (~66%): Übungsbereich -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- 1. AUFGABENGENERATOR -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-bold text-sm">A</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Aktuelle Prüfungsaufgabe</h2>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="modeSelect" class="sr-only">Aufgaben-Modus</label>
+              <select id="modeSelect" class="text-sm font-medium bg-slate-50 border border-slate-300 text-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="mixed">Modus: Gemischt</option>
+                <option value="odd">Ungerades n</option>
+                <option value="even">Gerades n</option>
+                <option value="outliers">Garantiert mit Ausreissern</option>
+              </select>
+              <button id="newTaskBtn" type="button" class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Neue Aufgabe
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+            <p id="taskContext" class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed"></p>
+          </div>
+
+          <!-- Unsortierte Zahlen-Chips -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unsortierte Messwerte (zum Sortieren anklicken):</span>
+              <span id="taskUnitBadge" class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <div id="unsortedChips" class="flex flex-wrap gap-2"></div>
+          </div>
+        </section>
+
+        <!-- 2. SCHRITT 1: DATEN SORTIEREN & RÄNGE VERSTEHEN -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-sm">1</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Daten sortieren &amp; Ränge anzeigen</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="undoSortBtn" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                Rückgängig
+              </button>
+              <button id="resetSortBtn" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                Zurücksetzen
+              </button>
+              <button id="autoSortBtn" type="button" class="text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                Automatisch sortieren &amp; Ränge anzeigen
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-500 mb-3">
+            Klicke oben die Zahlen-Chips vom <strong>kleinsten zum grössten</strong> Wert an, oder nutze den Button rechts.
+          </p>
+
+          <!-- Sortierte Liste mit Rängen -->
+          <div id="sortedContainer" class="min-h-[76px] bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3 flex flex-wrap gap-2 items-center">
+            <span class="text-sm text-slate-400 italic">Noch keine Werte sortiert...</span>
+          </div>
+          <div id="sortFeedback" class="mt-2 text-sm font-medium hidden"></div>
+        </section>
+
+        <!-- 3. SCHRITT 2: KENNZAHLEN BERECHNEN -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-sm">2</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Kennzahlen berechnen</h2>
+            </div>
+            <span class="text-xs text-slate-500">Punkt oder Komma erlaubt (z. B. 23.75 oder 23,75)</span>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Zeile 1: n und Median -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label for="inp_n" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Anzahl Messwerte (n)</label>
+                <input id="inp_n" type="text" inputmode="decimal" placeholder="z. B. 12" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <div id="fb_n" class="feedback-msg mt-1.5 text-xs font-medium hidden"></div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label for="inp_median" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Median (x̃ = 2. Quartil)</label>
+                <input id="inp_median" type="text" inputmode="decimal" placeholder="Wert in der Mitte" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <div id="fb_median" class="feedback-msg mt-1.5 text-xs font-medium hidden"></div>
+              </div>
+            </div>
+
+            <!-- Zeile 2: Q1 -->
+            <div class="p-4 rounded-xl bg-indigo-50/40 border border-indigo-100">
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-2.5">Erstes Quartil (Q₁)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label for="inp_q1_rang" class="block text-xs font-semibold text-slate-600 mb-1">Rang</label>
+                  <input id="inp_q1_rang" type="text" inputmode="decimal" placeholder="¼(n-1)+1" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q1_rang" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_q1_index" class="block text-xs font-semibold text-slate-600 mb-1">Index</label>
+                  <input id="inp_q1_index" type="text" inputmode="decimal" placeholder="abgerundet" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q1_index" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_q1_gewicht" class="block text-xs font-semibold text-slate-600 mb-1">Gewicht</label>
+                  <input id="inp_q1_gewicht" type="text" inputmode="decimal" placeholder="Rang - Index" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q1_gewicht" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_q1_val" class="block text-xs font-bold text-indigo-700 mb-1">Wert Q₁</label>
+                  <input id="inp_q1_val" type="text" inputmode="decimal" placeholder="Echter Wert" class="calc-input w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-2 text-sm font-mono-math font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q1_val" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zeile 3: Q3 -->
+            <div class="p-4 rounded-xl bg-indigo-50/40 border border-indigo-100">
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-2.5">Drittes Quartil (Q₃)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label for="inp_q3_rang" class="block text-xs font-semibold text-slate-600 mb-1">Rang</label>
+                  <input id="inp_q3_rang" type="text" inputmode="decimal" placeholder="¾(n-1)+1" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q3_rang" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_q3_index" class="block text-xs font-semibold text-slate-600 mb-1">Index</label>
+                  <input id="inp_q3_index" type="text" inputmode="decimal" placeholder="abgerundet" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q3_index" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_q3_gewicht" class="block text-xs font-semibold text-slate-600 mb-1">Gewicht</label>
+                  <input id="inp_q3_gewicht" type="text" inputmode="decimal" placeholder="Rang - Index" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q3_gewicht" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_q3_val" class="block text-xs font-bold text-indigo-700 mb-1">Wert Q₃</label>
+                  <input id="inp_q3_val" type="text" inputmode="decimal" placeholder="Echter Wert" class="calc-input w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-2 text-sm font-mono-math font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_q3_val" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zeile 4: IQR -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <label for="inp_iqr" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Interquartilsabstand (IQR = Q₃ − Q₁)</label>
+              <input id="inp_iqr" type="text" inputmode="decimal" placeholder="Q3 - Q1" class="calc-input w-full sm:w-1/2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div id="fb_iqr" class="feedback-msg mt-1.5 text-xs font-medium hidden"></div>
+            </div>
+
+            <!-- Zeile 5: Whisker & Grenzen -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div>
+                  <label for="inp_ubound" class="block text-xs font-semibold text-slate-600 mb-1">Obere Grenze (Q₃ + 1.5 · IQR)</label>
+                  <input id="inp_ubound" type="text" inputmode="decimal" placeholder="Berechnete Grenze" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_ubound" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_uwhisker" class="block text-xs font-bold text-slate-800 mb-1">Oberer Whisker (echter Wert aus Liste)</label>
+                  <input id="inp_uwhisker" type="text" inputmode="decimal" placeholder="Grösstes x_i ≤ Grenze" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_uwhisker" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div>
+                  <label for="inp_lbound" class="block text-xs font-semibold text-slate-600 mb-1">Untere Grenze (Q₁ − 1.5 · IQR)</label>
+                  <input id="inp_lbound" type="text" inputmode="decimal" placeholder="Berechnete Grenze" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_lbound" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+                <div>
+                  <label for="inp_lwhisker" class="block text-xs font-bold text-slate-800 mb-1">Unterer Whisker (echter Wert aus Liste)</label>
+                  <input id="inp_lwhisker" type="text" inputmode="decimal" placeholder="Kleinstes x_i ≥ Grenze" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <div id="fb_lwhisker" class="feedback-msg mt-1 text-xs font-medium hidden"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zeile 6: Ausreisser -->
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <label for="inp_outliers" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Ausreisser (Werte mit Komma/Leerzeichen trennen, oder leer / "keine")</label>
+              <input id="inp_outliers" type="text" placeholder="z. B. 2.5, 12.0 oder keine" class="calc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono-math focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <div id="fb_outliers" class="feedback-msg mt-1.5 text-xs font-medium hidden"></div>
+            </div>
+          </div>
+
+          <!-- Aktionsbuttons Schritt 2 -->
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button id="checkCalcBtn" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+              Rechnungen prüfen
+            </button>
+            <button id="toggleSolutionBtn" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
+              Musterlösung anzeigen
+            </button>
+            <div id="calcSummary" class="text-sm font-semibold ml-auto"></div>
+          </div>
+
+          <!-- Musterlösung Box -->
+          <div id="solutionBox" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-950 space-y-2"></div>
+        </section>
+
+        <!-- 4. SCHRITT 3: INTERAKTIVER BOXPLOT AUF KARIERTEM PAPIER -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-sm">3</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Boxplot im Koordinatensystem einzeichnen</h2>
+            </div>
+            <span class="text-xs text-slate-500">Werkzeug wählen &amp; klicken – oder Linien direkt ziehen</span>
+          </div>
+
+          <!-- Werkzeugleiste -->
+          <div id="toolBar" class="flex flex-wrap gap-2 mb-4">
+            <button type="button" data-tool="upperWhisker" class="tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Oberer Whisker
+            </button>
+            <button type="button" data-tool="q3" class="tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Q₃ (Box oben)
+            </button>
+            <button type="button" data-tool="median" class="tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Median
+            </button>
+            <button type="button" data-tool="q1" class="tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Q₁ (Box unten)
+            </button>
+            <button type="button" data-tool="lowerWhisker" class="tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Unterer Whisker
+            </button>
+            <button type="button" data-tool="outlier" class="tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition cursor-pointer">
+              Ausreisser ○
+            </button>
+          </div>
+
+          <!-- Kariertes Koordinatensystem (SVG) -->
+          <div class="rounded-xl border-2 border-slate-300 overflow-hidden math-paper-bg relative no-select">
+            <svg id="boxplotSvg" viewBox="0 0 600 440" class="w-full h-auto block svg-interactive cursor-crosshair"></svg>
+          </div>
+
+          <!-- Aktionsbuttons Schritt 3 -->
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <button id="checkDrawBtn" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+              Zeichnung prüfen
+            </button>
+            <button id="toggleOverlayBtn" type="button" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
+              Korrekten Boxplot einblenden
+            </button>
+            <button id="resetDrawBtn" type="button" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer">
+              Zeichnung zurücksetzen
+            </button>
+          </div>
+
+          <div id="drawFeedback" class="mt-4 hidden rounded-xl p-4 text-sm space-y-1.5"></div>
+        </section>
+
+        <!-- 5. SCHRITT 4: PRÜFUNGS-VERSTÄNDNISFRAGEN -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-sm">4</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Prüfungs-Verständnisfragen (Richtig / Falsch)</h2>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 mb-4">Kreuze alle Aussagen an, die für diese Aufgabe <strong>richtig</strong> sind:</p>
+
+          <div id="statementsList" class="space-y-3"></div>
+
+          <div class="mt-4 flex items-center gap-3">
+            <button id="checkStatementsBtn" type="button" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition cursor-pointer">
+              Aussagen prüfen
+            </button>
+            <div id="statementsSummary" class="text-sm font-semibold"></div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RECHTE SPALTE (~34%): PERMANENTE FORMELSAMMLUNG (STICKY) -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold tracking-wide uppercase">Formelsammlung (hep)</h2>
+              <p class="text-xs text-slate-300">Kapitel 11 · Datenanalyse</p>
+            </div>
+            <span class="text-xs bg-indigo-500/30 border border-indigo-400/40 text-indigo-100 px-2.5 py-1 rounded-lg font-semibold">Immer sichtbar</span>
+          </div>
+
+          <div class="p-4 space-y-3.5 text-xs sm:text-sm lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto formula-scroll">
+            <!-- Vor jedem Rechnen -->
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+              <div class="font-bold text-amber-900 mb-0.5">0. Vor jedem Rechnen</div>
+              <p class="text-xs leading-relaxed">
+                Daten zwingend der <strong>Grösse nach sortieren</strong>!
+                <span class="font-mono-math font-semibold">x₍₁₎, x₍₂₎, …</span> sind die Werte in der <strong>sortierten</strong> Liste.
+              </p>
+            </div>
+
+            <!-- Median -->
+            <div class="border-b border-slate-100 pb-3">
+              <div class="font-bold text-slate-900 mb-1">Median (= 2. Quartil)</div>
+              <div class="space-y-1 text-xs font-mono-math bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                <div><span class="font-sans text-slate-500">n ungerade:</span> x̃ = x<sub>((n+1)/2)</sub></div>
+                <div><span class="font-sans text-slate-500">n gerade:</span> x̃ = (x<sub>(n/2)</sub> + x<sub>(n/2 + 1)</sub>) / 2</div>
+              </div>
+            </div>
+
+            <!-- Q1 -->
+            <div class="border-b border-slate-100 pb-3">
+              <div class="font-bold text-slate-900 mb-1">Erstes Quartil Q₁ (Box unten)</div>
+              <div class="space-y-1 text-xs font-mono-math bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                <div>Rang = ¼ · (n − 1) + 1</div>
+                <div>Index = Rang, <span class="text-rose-600 font-bold">abgerundet</span></div>
+                <div>Gewicht = Rang − Index</div>
+                <div class="pt-1 border-t border-slate-200 font-semibold text-indigo-800">
+                  Q₁ = x<sub>(Index)</sub> + Gewicht · (x<sub>(Index+1)</sub> − x<sub>(Index)</sub>)
+                </div>
+              </div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="border-b border-slate-100 pb-3">
+              <div class="font-bold text-slate-900 mb-1">Drittes Quartil Q₃ (Box oben)</div>
+              <div class="space-y-1 text-xs font-mono-math bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
+                <div>Rang = ¾ · (n − 1) + 1</div>
+                <div>Index = Rang, <span class="text-rose-600 font-bold">abgerundet</span></div>
+                <div>Gewicht = Rang − Index</div>
+                <div class="pt-1 border-t border-slate-200 font-semibold text-indigo-800">
+                  Q₃ = x<sub>(Index)</sub> + Gewicht · (x<sub>(Index+1)</sub> − x<sub>(Index)</sub>)
+                </div>
+              </div>
+            </div>
+
+            <!-- IQR -->
+            <div class="border-b border-slate-100 pb-3">
+              <div class="font-bold text-slate-900 mb-1">Interquartilsabstand IQR</div>
+              <div class="text-xs font-mono-math bg-slate-50 p-2.5 rounded-lg border border-slate-200/80 font-semibold">
+                IQR = Q₃ − Q₁
+              </div>
+            </div>
+
+            <!-- Whisker & Ausreisser -->
+            <div class="border-b border-slate-100 pb-3 space-y-2">
+              <div>
+                <div class="font-bold text-slate-900 mb-1">Oberer Whisker</div>
+                <div class="text-xs bg-slate-50 p-2 rounded-lg border border-slate-200/80">
+                  grösstes <span class="font-mono-math">xᵢ</span>, für welches gilt:
+                  <span class="font-mono-math font-semibold block mt-0.5">xᵢ ≤ Q₃ + 1.5 · IQR</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-slate-900 mb-1">Unterer Whisker</div>
+                <div class="text-xs bg-slate-50 p-2 rounded-lg border border-slate-200/80">
+                  kleinstes <span class="font-mono-math">xᵢ</span>, für welches gilt:
+                  <span class="font-mono-math font-semibold block mt-0.5">xᵢ ≥ Q₁ − 1.5 · IQR</span>
+                </div>
+              </div>
+              <div>
+                <div class="font-bold text-slate-900 mb-1">Ausreisser</div>
+                <div class="text-xs bg-slate-50 p-2 rounded-lg border border-slate-200/80">
+                  Messwerte, die ausserhalb der Whisker liegen (als Kreis <strong>○</strong> zeichnen).
+                </div>
+              </div>
+            </div>
+
+            <!-- Prüfungs-Fallen & Merksätze -->
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-950">
+              <div class="font-bold text-rose-900 text-xs uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-rose-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                Prüfungs-Fallen &amp; Merksätze
+              </div>
+              <ul class="space-y-1.5 text-xs leading-relaxed list-disc pl-4">
+                <li><strong>Rang ≠ Wert!</strong> <span class="font-mono-math">x₍₄₎</span> ist die 4. Zahl in der sortierten Liste, <strong>nicht</strong> die Zahl 4.</li>
+                <li><strong>Index IMMER abrunden</strong> (auch bei <span class="font-mono-math">3.75 → 3</span> oder <span class="font-mono-math">4.9 → 4</span>).</li>
+                <li><strong>IQR &amp; Ausreisser</strong> immer mit den fertigen <strong>Werten</strong> rechnen, nie mit Rängen.</li>
+                <li><strong>Whisker</strong> enden immer bei einem <strong>echten Messwert</strong> aus der Liste, nicht bei der berechneten Grenze!</li>
+                <li>Jeder der <strong>4 Abschnitte</strong> im Boxplot enthält <strong>25 %</strong> der Daten.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. HILFSFUNKTIONEN FÜR MATHEMATIK & FORMATIERUNG
+    // =========================================================================
+    const EPS = 1e-6;
+
+    function round4(num) {
+      return Math.round(num * 10000) / 10000;
+    }
+
+    function fmtNum(num) {
+      if (num === null || num === undefined || Number.isNaN(num)) return '–';
+      const r = round4(num);
+      return Number.isInteger(r) ? String(r) : String(r);
+    }
+
+    function parseGermanFloat(str) {
+      if (typeof str !== 'string') return NaN;
+      const cleaned = str.trim().replace(',', '.');
+      if (cleaned === '') return NaN;
+      const val = Number(cleaned);
+      return Number.isFinite(val) ? val : NaN;
+    }
+
+    function approxEqual(a, b, tol = 0.015) {
+      return Math.abs(a - b) <= tol;
+    }
+
+    // Exakte Berechnung aller Kennzahlen nach hep-Formelsammlung
+    function computeBoxplotStats(rawData) {
+      const n = rawData.length;
+      const sorted = [...rawData].sort((a, b) => a - b);
+
+      // Median
+      let median;
+      if (n % 2 === 1) {
+        median = sorted[(n - 1) / 2];
+      } else {
+        median = round4((sorted[n / 2 - 1] + sorted[n / 2]) / 2);
+      }
+
+      // Q1
+      const q1Rang = round4(0.25 * (n - 1) + 1);
+      const q1Index = Math.floor(q1Rang);
+      const q1Gewicht = round4(q1Rang - q1Index);
+      const q1XIdx = sorted[q1Index - 1];
+      const q1XNext = sorted[Math.min(q1Index, n - 1)];
+      const q1 = round4(q1XIdx + q1Gewicht * (q1XNext - q1XIdx));
+
+      // Q3
+      const q3Rang = round4(0.75 * (n - 1) + 1);
+      const q3Index = Math.floor(q3Rang);
+      const q3Gewicht = round4(q3Rang - q3Index);
+      const q3XIdx = sorted[q3Index - 1];
+      const q3XNext = sorted[Math.min(q3Index, n - 1)];
+      const q3 = round4(q3XIdx + q3Gewicht * (q3XNext - q3XIdx));
+
+      // IQR & Grenzen
+      const iqr = round4(q3 - q1);
+      const upperBound = round4(q3 + 1.5 * iqr);
+      const lowerBound = round4(q1 - 1.5 * iqr);
+
+      // Whisker (echte Werte aus der Liste)
+      const validUpper = sorted.filter(x => x <= upperBound + EPS);
+      const validLower = sorted.filter(x => x >= lowerBound - EPS);
+      const upperWhisker = validUpper.length > 0 ? validUpper[validUpper.length - 1] : q3;
+      const lowerWhisker = validLower.length > 0 ? validLower[0] : q1;
+
+      // Ausreisser
+      const outliers = sorted.filter(x => x > upperBound + EPS || x < lowerBound - EPS);
+
+      return {
+        n, sorted, median,
+        q1Rang, q1Index, q1Gewicht, q1XIdx, q1XNext, q1,
+        q3Rang, q3Index, q3Gewicht, q3XIdx, q3XNext, q3,
+        iqr, upperBound, lowerBound,
+        upperWhisker, lowerWhisker, outliers,
+        min: sorted[0], max: sorted[n - 1]
+      };
+    }
+
+    // =========================================================================
+    // 2. AUFGABENGENERATOR
+    // =========================================================================
+    const CONTEXTS = [
+      {
+        title: 'Arbeitszeiten',
+        unit: 'Stunden',
+        step: 0.5,
+        baseMin: 6.5, baseMax: 9.5,
+        outLow: [2.5, 3.0, 3.5], outHigh: [12.0, 12.5, 13.0],
+        text: (n) => `In einem Betrieb wurden die täglichen Arbeitszeiten (in Stunden) von ${n} Angestellten an einem bestimmten Tag erhoben:`
+      },
+      {
+        title: 'Handy-Rechnungen',
+        unit: 'CHF',
+        step: 5,
+        baseMin: 20, baseMax: 50,
+        outLow: [5], outHigh: [85, 95, 100],
+        text: (n) => `Bei einer Umfrage wurden die monatlichen Handy-Rechnungen (in CHF) von ${n} Lernenden erfasst:`
+      },
+      {
+        title: 'Kurztest-Punkte',
+        unit: 'Punkte',
+        step: 2,
+        baseMin: 16, baseMax: 32,
+        outLow: [4, 6], outHigh: [46, 48, 50],
+        text: (n) => `In einer Klasse wurden bei einem Mathematik-Kurztest (max. 50 Punkte) die folgenden Punktzahlen von ${n} Personen erreicht:`
+      },
+      {
+        title: 'Frühstücksdauer',
+        unit: 'Minuten',
+        step: 5,
+        baseMin: 15, baseMax: 45,
+        outLow: [5], outHigh: [75, 85, 90],
+        text: (n) => `In einem Hotel wurde die Verweildauer (in Minuten) von ${n} Gästen beim Frühstück gemessen:`
+      },
+      {
+        title: 'Laufdistanz',
+        unit: 'km',
+        step: 0.5,
+        baseMin: 4.0, baseMax: 8.0,
+        outLow: [1.0, 1.5], outHigh: [11.5, 12.5, 13.0],
+        text: (n) => `Eine Laufgruppe hat die täglichen Trainingsdistanzen (in km) von ${n} Mitgliedern notiert:`
+      },
+      {
+        title: 'Produktpreise',
+        unit: 'CHF',
+        step: 2,
+        baseMin: 22, baseMax: 42,
+        outLow: [8, 10], outHigh: [62, 68, 72],
+        text: (n) => `Für einen Preisvergleich wurden die Preise (in CHF) eines Artikels in ${n} verschiedenen Online-Shops erhoben:`
+      }
+    ];
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateTask(mode) {
+      let attempt = 0;
+      while (attempt < 60) {
+        attempt++;
+        const ctx = CONTEXTS[randInt(0, CONTEXTS.length - 1)];
+        let n;
+        if (mode === 'odd') {
+          const odds = [9, 11, 13, 15];
+          n = odds[randInt(0, odds.length - 1)];
+        } else if (mode === 'even') {
+          const evens = [10, 12, 14];
+          n = evens[randInt(0, evens.length - 1)];
+        } else {
+          n = randInt(9, 15);
+        }
+
+        const stepsCount = Math.round((ctx.baseMax - ctx.baseMin) / ctx.step);
+        const values = [];
+
+        // Bestimme, ob Ausreisser eingebaut werden
+        const wantOutlier = mode === 'outliers' ? true : (Math.random() < 0.7);
+        let outlierSlots = 0;
+        if (wantOutlier) {
+          const r = Math.random();
+          if (r < 0.45) {
+            values.push(ctx.outHigh[randInt(0, ctx.outHigh.length - 1)]);
+            outlierSlots = 1;
+          } else if (r < 0.75) {
+            values.push(ctx.outLow[randInt(0, ctx.outLow.length - 1)]);
+            outlierSlots = 1;
+          } else {
+            values.push(ctx.outHigh[randInt(0, ctx.outHigh.length - 1)]);
+            values.push(ctx.outLow[randInt(0, ctx.outLow.length - 1)]);
+            outlierSlots = 2;
+          }
+        }
+
+        // Restliche Werte im kompakten Kernbereich erzeugen
+        for (let i = 0; i < n - outlierSlots; i++) {
+          // Leicht zentral gewichtet für realistische Boxplots
+          const s1 = randInt(0, stepsCount);
+          const s2 = randInt(0, stepsCount);
+          const s = Math.round((s1 + s2) / 2);
+          const val = round4(ctx.baseMin + s * ctx.step);
+          values.push(val);
+        }
+
+        const stats = computeBoxplotStats(values);
+        if (stats.iqr <= 0) continue; // Vermeide IQR = 0
+        if (mode === 'outliers' && stats.outliers.length === 0) continue;
+
+        return {
+          context: ctx,
+          unsorted: shuffleArray(values),
+          stats
+        };
+      }
+      // Fallback-Datensatz
+      const fallback = [8.5, 6.0, 7.5, 12.0, 8.0, 7.0, 2.5, 8.5, 9.0, 7.5, 8.0, 8.5, 9.5];
+      return {
+        context: CONTEXTS[0],
+        unsorted: fallback,
+        stats: computeBoxplotStats(fallback)
+      };
+    }
+
+    // =========================================================================
+    // 3. ANWENDUNGSZUSTAND (STATE)
+    // =========================================================================
+    let currentTask = null;
+    let solvedCount = 0;
+    let streakCount = 0;
+    let taskAlreadyCounted = false;
+
+    // Schritt 1 State
+    let pickedIndices = []; // Indizes aus currentTask.unsorted
+    let isSortedCorrectly = false;
+
+    // Schritt 3 (SVG Boxplot) State
+    let activeTool = 'median';
+    let showSolutionOverlay = false;
+    let userDrawing = {
+      upperWhisker: null,
+      q3: null,
+      median: null,
+      q1: null,
+      lowerWhisker: null,
+      outliers: []
+    };
+    let axisConfig = { min: 0, max: 100, step: 10, snap: 0.5 };
+    let draggingKey = null;
+    let hoverYVal = null;
+
+    // Schritt 4 State
+    let currentStatements = [];
+
+    // =========================================================================
+    // 4. DOM-ELEMENTE
+    // =========================================================================
+    const els = {
+      solvedCount: document.getElementById('solvedCount'),
+      streakCount: document.getElementById('streakCount'),
+      modeSelect: document.getElementById('modeSelect'),
+      newTaskBtn: document.getElementById('newTaskBtn'),
+      taskContext: document.getElementById('taskContext'),
+      taskUnitBadge: document.getElementById('taskUnitBadge'),
+      unsortedChips: document.getElementById('unsortedChips'),
+      sortedContainer: document.getElementById('sortedContainer'),
+      sortFeedback: document.getElementById('sortFeedback'),
+      undoSortBtn: document.getElementById('undoSortBtn'),
+      resetSortBtn: document.getElementById('resetSortBtn'),
+      autoSortBtn: document.getElementById('autoSortBtn'),
+      checkCalcBtn: document.getElementById('checkCalcBtn'),
+      toggleSolutionBtn: document.getElementById('toggleSolutionBtn'),
+      calcSummary: document.getElementById('calcSummary'),
+      solutionBox: document.getElementById('solutionBox'),
+      toolBar: document.getElementById('toolBar'),
+      svg: document.getElementById('boxplotSvg'),
+      checkDrawBtn: document.getElementById('checkDrawBtn'),
+      toggleOverlayBtn: document.getElementById('toggleOverlayBtn'),
+      resetDrawBtn: document.getElementById('resetDrawBtn'),
+      drawFeedback: document.getElementById('drawFeedback'),
+      statementsList: document.getElementById('statementsList'),
+      checkStatementsBtn: document.getElementById('checkStatementsBtn'),
+      statementsSummary: document.getElementById('statementsSummary')
+    };
+
+    // =========================================================================
+    // 5. NEUE AUFGABE LADEN & RENDERING
+    // =========================================================================
+    function loadNewTask() {
+      const mode = els.modeSelect.value;
+      currentTask = generateTask(mode);
+      taskAlreadyCounted = false;
+      pickedIndices = [];
+      isSortedCorrectly = false;
+      showSolutionOverlay = false;
+      userDrawing = {
+        upperWhisker: null, q3: null, median: null, q1: null, lowerWhisker: null, outliers: []
+      };
+
+      // Kontext & Einheit anzeigen
+      els.taskContext.textContent = currentTask.context.text(currentTask.stats.n);
+      els.taskUnitBadge.textContent = `Einheit: ${currentTask.context.unit}`;
+
+      // Eingabefelder & Feedback zurücksetzen
+      document.querySelectorAll('.calc-input').forEach(inp => {
+        inp.value = '';
+        inp.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+      });
+      document.querySelectorAll('.feedback-msg').forEach(fb => {
+        fb.textContent = '';
+        fb.classList.add('hidden');
+      });
+      els.calcSummary.textContent = '';
+      els.solutionBox.classList.add('hidden');
+      els.toggleSolutionBtn.textContent = 'Musterlösung anzeigen';
+
+      // Zeichnung zurücksetzen
+      computeAxisConfig();
+      els.drawFeedback.classList.add('hidden');
+      els.toggleOverlayBtn.textContent = 'Korrekten Boxplot einblenden';
+
+      // Schritte rendern
+      renderUnsortedChips();
+      renderSortedArea();
+      renderSolutionBox();
+      renderSvg();
+      generateAndRenderStatements();
+      updateToolButtons();
+    }
+
+    // =========================================================================
+    // 6. SCHRITT 1: INTERAKTIVES SORTIEREN & RÄNGE
+    // =========================================================================
+    function renderUnsortedChips() {
+      els.unsortedChips.innerHTML = '';
+      currentTask.unsorted.forEach((val, idx) => {
+        const isPicked = pickedIndices.includes(idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = fmtNum(val);
+        btn.disabled = isPicked;
+        btn.className = isPicked
+          ? 'px-3.5 py-2 rounded-xl font-mono-math text-sm font-semibold bg-slate-100 text-slate-400 border border-slate-200 line-through cursor-default'
+          : 'px-3.5 py-2 rounded-xl font-mono-math text-sm font-semibold bg-white hover:bg-indigo-50 text-slate-800 border border-slate-300 hover:border-indigo-400 shadow-xs transition cursor-pointer active:scale-95';
+        btn.addEventListener('click', () => {
+          if (!pickedIndices.includes(idx)) {
+            pickedIndices.push(idx);
+            renderUnsortedChips();
+            renderSortedArea();
+          }
+        });
+        els.unsortedChips.appendChild(btn);
+      });
+    }
+
+    function renderSortedArea() {
+      els.sortedContainer.innerHTML = '';
+      els.sortFeedback.classList.add('hidden');
+
+      if (pickedIndices.length === 0) {
+        els.sortedContainer.innerHTML = '<span class="text-sm text-slate-400 italic">Noch keine Werte sortiert...</span>';
+        isSortedCorrectly = false;
+        return;
+      }
+
+      const userValues = pickedIndices.map(i => currentTask.unsorted[i]);
+      const allPicked = pickedIndices.length === currentTask.stats.n;
+      let orderOk = true;
+      for (let i = 1; i < userValues.length; i++) {
+        if (userValues[i] < userValues[i - 1]) {
+          orderOk = false;
+          break;
+        }
+      }
+      isSortedCorrectly = allPicked && orderOk;
+
+      userValues.forEach((val, pos) => {
+        const rank = pos + 1;
+        const card = document.createElement('div');
+        const isWrongPos = pos > 0 && val < userValues[pos - 1];
+        card.className = `flex flex-col items-center px-3 py-1.5 rounded-xl border ${
+          isSortedCorrectly
+            ? 'bg-emerald-50 border-emerald-300'
+            : isWrongPos
+              ? 'bg-rose-50 border-rose-300'
+              : 'bg-white border-slate-200'
+        }`;
+        card.innerHTML = `
+          <span class="text-[10px] font-bold uppercase tracking-wider ${isSortedCorrectly ? 'text-emerald-700' : 'text-indigo-600'}">Rang ${rank}</span>
+          <span class="font-mono-math text-sm font-bold text-slate-900 mt-0.5">${fmtNum(val)}</span>
+        `;
+        els.sortedContainer.appendChild(card);
+      });
+
+      if (!orderOk) {
+        els.sortFeedback.textContent = 'Achtung: Die Reihenfolge ist noch nicht überall aufsteigend (kleinster → grösster Wert).';
+        els.sortFeedback.className = 'mt-2 text-xs sm:text-sm font-medium text-rose-600';
+      } else if (isSortedCorrectly) {
+        els.sortFeedback.textContent = `Perfekt sortiert! Du siehst jetzt über jedem Wert direkt den zugehörigen Rang (1 bis ${currentTask.stats.n}).`;
+        els.sortFeedback.className = 'mt-2 text-xs sm:text-sm font-medium text-emerald-700';
+      }
+    }
+
+    els.undoSortBtn.addEventListener('click', () => {
+      if (pickedIndices.length > 0) {
+        pickedIndices.pop();
+        renderUnsortedChips();
+        renderSortedArea();
+      }
+    });
+
+    els.resetSortBtn.addEventListener('click', () => {
+      pickedIndices = [];
+      renderUnsortedChips();
+      renderSortedArea();
+    });
+
+    els.autoSortBtn.addEventListener('click', () => {
+      const indexed = currentTask.unsorted.map((val, idx) => ({ val, idx }));
+      indexed.sort((a, b) => a.val - b.val);
+      pickedIndices = indexed.map(item => item.idx);
+      renderUnsortedChips();
+      renderSortedArea();
+    });
+
+    // =========================================================================
+    // 7. SCHRITT 2: INTELLIGENTE FEHLER-DIAGNOSE & MUSTERLÖSUNG
+    // =========================================================================
+    function setFieldFeedback(id, isOk, msg) {
+      const inp = document.getElementById(`inp_${id}`);
+      const fb = document.getElementById(`fb_${id}`);
+      inp.classList.remove('border-emerald-500', 'bg-emerald-50', 'border-rose-500', 'bg-rose-50');
+      if (isOk) {
+        inp.classList.add('border-emerald-500', 'bg-emerald-50');
+        fb.textContent = msg || 'Richtig!';
+        fb.className = 'feedback-msg mt-1 text-xs font-medium text-emerald-700';
+      } else {
+        inp.classList.add('border-rose-500', 'bg-rose-50');
+        fb.textContent = msg;
+        fb.className = 'feedback-msg mt-1 text-xs font-medium text-rose-600';
+      }
+    }
+
+    function checkCalculations() {
+      const s = currentTask.stats;
+      let correctFields = 0;
+      const totalFields = 15;
+
+      // Helper für Standard-Zahlenfelder
+      function checkSimple(id, expected, customDiag) {
+        const raw = document.getElementById(`inp_${id}`).value;
+        const val = parseGermanFloat(raw);
+        if (Number.isNaN(val)) {
+          setFieldFeedback(id, false, 'Bitte eine Zahl eingeben.');
+          return false;
+        }
+        if (approxEqual(val, expected)) {
+          setFieldFeedback(id, true, '✓ Richtig');
+          correctFields++;
+          return true;
+        }
+        const diag = customDiag ? customDiag(val) : null;
+        setFieldFeedback(id, false, diag || `Nicht ganz richtig. Prüfe diesen Schritt nochmals.`);
+        return false;
+      }
+
+      // 1. Anzahl n
+      checkSimple('n', s.n);
+
+      // 2. Median
+      const medianRank = (s.n + 1) / 2;
+      checkSimple('median', s.median, (val) => {
+        if (approxEqual(val, medianRank) && !approxEqual(medianRank, s.median)) {
+          return 'Du hast hier den Rang/Index eingetragen! Schau in der sortierten Liste nach, welche Zahl auf diesem Platz steht.';
+        }
+        return null;
+      });
+
+      // 3. Q1: Rang, Index, Gewicht, Wert
+      checkSimple('q1_rang', s.q1Rang);
+      checkSimple('q1_index', s.q1Index, (val) => {
+        if (s.q1Gewicht >= 0.5 && approxEqual(val, Math.round(s.q1Rang))) {
+          return 'Achtung: Beim Index wird IMMER abgerundet!';
+        }
+        return null;
+      });
+      checkSimple('q1_gewicht', s.q1Gewicht);
+      checkSimple('q1_val', s.q1, (val) => {
+        if ((approxEqual(val, s.q1Rang) || approxEqual(val, s.q1Index)) && !approxEqual(val, s.q1)) {
+          return 'Du hast hier den Rang/Index eingetragen! Schau in der sortierten Liste nach, welche Zahl auf diesem Platz steht.';
+        }
+        if (s.q1Gewicht > 0 && approxEqual(val, s.q1XIdx) && !approxEqual(s.q1XIdx, s.q1)) {
+          return 'Du hast das Gewicht nach dem Komma vergessen dazuzurechnen.';
+        }
+        return null;
+      });
+
+      // 4. Q3: Rang, Index, Gewicht, Wert
+      checkSimple('q3_rang', s.q3Rang);
+      checkSimple('q3_index', s.q3Index, (val) => {
+        if (s.q3Gewicht >= 0.5 && approxEqual(val, Math.round(s.q3Rang))) {
+          return 'Achtung: Beim Index wird IMMER abgerundet!';
+        }
+        return null;
+      });
+      checkSimple('q3_gewicht', s.q3Gewicht);
+      checkSimple('q3_val', s.q3, (val) => {
+        if ((approxEqual(val, s.q3Rang) || approxEqual(val, s.q3Index)) && !approxEqual(val, s.q3)) {
+          return 'Du hast hier den Rang/Index eingetragen! Schau in der sortierten Liste nach, welche Zahl auf diesem Platz steht.';
+        }
+        if (s.q3Gewicht > 0 && approxEqual(val, s.q3XIdx) && !approxEqual(s.q3XIdx, s.q3)) {
+          return 'Du hast das Gewicht nach dem Komma vergessen dazuzurechnen.';
+        }
+        return null;
+      });
+
+      // 5. IQR
+      checkSimple('iqr', s.iqr, (val) => {
+        const rankDiff1 = s.q3Index - s.q1Index;
+        const rankDiff2 = round4(s.q3Rang - s.q1Rang);
+        if ((approxEqual(val, rankDiff1) || approxEqual(val, rankDiff2)) && !approxEqual(val, s.iqr)) {
+          return 'Für den IQR immer die echten Werte Q₃ − Q₁ rechnen, nicht die Ränge!';
+        }
+        return null;
+      });
+
+      // 6. Obere Grenze & Oberer Whisker
+      checkSimple('ubound', s.upperBound);
+      checkSimple('uwhisker', s.upperWhisker, (val) => {
+        if (approxEqual(val, s.upperBound) && !approxEqual(s.upperBound, s.upperWhisker)) {
+          return 'Der Whisker endet nicht bei der berechneten Grenze, sondern beim letzten echten Wert aus deiner Liste innerhalb der Grenze!';
+        }
+        return null;
+      });
+
+      // 7. Untere Grenze & Unterer Whisker
+      checkSimple('lbound', s.lowerBound);
+      checkSimple('lwhisker', s.lowerWhisker, (val) => {
+        if (approxEqual(val, s.lowerBound) && !approxEqual(s.lowerBound, s.lowerWhisker)) {
+          return 'Der Whisker endet nicht bei der berechneten Grenze, sondern beim letzten echten Wert aus deiner Liste innerhalb der Grenze!';
+        }
+        return null;
+      });
+
+      // 8. Ausreisser
+      const rawOut = document.getElementById('inp_outliers').value.trim().toLowerCase();
+      let userOutliers = [];
+      if (rawOut !== '' && rawOut !== 'keine' && rawOut !== '-' && rawOut !== '0' && rawOut !== 'nein') {
+        // Akzeptiert Komma- oder Leerzeichen-Trennung, achtet auf Dezimalkommas bei einzelnen Werten
+        const parts = rawOut.split(/[;\s]+|,(?=\s)/).filter(Boolean);
+        let parsed = [];
+        // Falls jemand "2.5,12.0" ohne Leerzeichen schreibt
+        if (parts.length === 1 && rawOut.includes(',') && !rawOut.includes('.')) {
+          const commaParts = rawOut.split(',').map(p => parseGermanFloat(p));
+          if (commaParts.every(v => !Number.isNaN(v))) {
+            // Prüfen ob es eine einzelne Dezimalzahl (z. B. "2,5") oder zwei Zahlen sind
+            const single = parseGermanFloat(rawOut);
+            if (s.outliers.length === 1 && approxEqual(single, s.outliers[0])) {
+              parsed = [single];
+            } else {
+              parsed = commaParts;
+            }
+          }
+        } else {
+          parts.forEach(p => {
+            const cleanP = p.replace(/,$/, '');
+            const v = parseGermanFloat(cleanP);
+            if (!Number.isNaN(v)) parsed.push(v);
+          });
+        }
+        userOutliers = parsed.sort((a, b) => a - b);
+      }
+
+      const expectedOut = [...s.outliers].sort((a, b) => a - b);
+      let outOk = userOutliers.length === expectedOut.length &&
+        userOutliers.every((v, idx) => approxEqual(v, expectedOut[idx]));
+
+      if (outOk) {
+        setFieldFeedback('outliers', true, expectedOut.length === 0 ? '✓ Richtig (keine Ausreisser)' : '✓ Richtig');
+        correctFields++;
+      } else {
+        setFieldFeedback(
+          'outliers',
+          false,
+          expectedOut.length === 0
+            ? 'In dieser Aufgabe gibt es keine Ausreisser (alle Werte liegen innerhalb der Grenzen).'
+            : 'Nicht ganz richtig. Prüfe, welche Werte grösser als die obere Grenze oder kleiner als die untere Grenze sind.'
+        );
+      }
+
+      // Zusammenfassung
+      if (correctFields === totalFields) {
+        els.calcSummary.textContent = `Alle ${totalFields}/${totalFields} Felder richtig!`;
+        els.calcSummary.className = 'text-sm font-bold text-emerald-700 ml-auto';
+        markTaskProgress();
+      } else {
+        els.calcSummary.textContent = `${correctFields} von ${totalFields} Feldern richtig`;
+        els.calcSummary.className = 'text-sm font-bold text-amber-700 ml-auto';
+      }
+    }
+
+    function markTaskProgress() {
+      if (!taskAlreadyCounted) {
+        taskAlreadyCounted = true;
+        solvedCount++;
+        streakCount++;
+        els.solvedCount.textContent = solvedCount;
+        els.streakCount.textContent = streakCount;
+      }
+    }
+
+    function renderSolutionBox() {
+      const s = currentTask.stats;
+      const u = currentTask.context.unit;
+      const medText = s.n % 2 === 1
+        ? `n = ${s.n} (ungerade) → Rang (${s.n}+1)/2 = ${(s.n + 1) / 2} → x<sub>(${(s.n + 1) / 2})</sub> = <strong>${fmtNum(s.median)}</strong>`
+        : `n = ${s.n} (gerade) → Mitte aus Rang ${s.n / 2} (${fmtNum(s.sorted[s.n / 2 - 1])}) und Rang ${s.n / 2 + 1} (${fmtNum(s.sorted[s.n / 2])}) = <strong>${fmtNum(s.median)}</strong>`;
+
+      els.solutionBox.innerHTML = `
+        <div class="font-bold text-emerald-900 text-base mb-1">Musterlösung (alle Rechenschritte)</div>
+        <div><strong>Sortiert (n = ${s.n}):</strong> <span class="font-mono-math">${s.sorted.map(fmtNum).join(', ')}</span></div>
+        <div><strong>Median:</strong> ${medText}</div>
+        <div><strong>Q₁:</strong> Rang = 0.25·(${s.n}−1)+1 = <span class="font-mono-math">${fmtNum(s.q1Rang)}</span> → Index = ${s.q1Index}, Gewicht = ${fmtNum(s.q1Gewicht)} → Q₁ = ${fmtNum(s.q1XIdx)} + ${fmtNum(s.q1Gewicht)}·(${fmtNum(s.q1XNext)} − ${fmtNum(s.q1XIdx)}) = <strong>${fmtNum(s.q1)} ${u}</strong></div>
+        <div><strong>Q₃:</strong> Rang = 0.75·(${s.n}−1)+1 = <span class="font-mono-math">${fmtNum(s.q3Rang)}</span> → Index = ${s.q3Index}, Gewicht = ${fmtNum(s.q3Gewicht)} → Q₃ = ${fmtNum(s.q3XIdx)} + ${fmtNum(s.q3Gewicht)}·(${fmtNum(s.q3XNext)} − ${fmtNum(s.q3XIdx)}) = <strong>${fmtNum(s.q3)} ${u}</strong></div>
+        <div><strong>IQR:</strong> Q₃ − Q₁ = ${fmtNum(s.q3)} − ${fmtNum(s.q1)} = <strong>${fmtNum(s.iqr)} ${u}</strong></div>
+        <div><strong>Obere Grenze:</strong> ${fmtNum(s.q3)} + 1.5·${fmtNum(s.iqr)} = <span class="font-mono-math">${fmtNum(s.upperBound)}</span> → <strong>Oberer Whisker = ${fmtNum(s.upperWhisker)} ${u}</strong></div>
+        <div><strong>Untere Grenze:</strong> ${fmtNum(s.q1)} − 1.5·${fmtNum(s.iqr)} = <span class="font-mono-math">${fmtNum(s.lowerBound)}</span> → <strong>Unterer Whisker = ${fmtNum(s.lowerWhisker)} ${u}</strong></div>
+        <div><strong>Ausreisser:</strong> <strong>${s.outliers.length > 0 ? s.outliers.map(fmtNum).join(', ') + ' ' + u : 'keine'}</strong></div>
+      `;
+    }
+
+    els.checkCalcBtn.addEventListener('click', checkCalculations);
+    els.toggleSolutionBtn.addEventListener('click', () => {
+      const isHidden = els.solutionBox.classList.toggle('hidden');
+      els.toggleSolutionBtn.textContent = isHidden ? 'Musterlösung anzeigen' : 'Musterlösung ausblenden';
+    });
+
+    // =========================================================================
+    // 8. SCHRITT 3: INTERAKTIVES KOORDINATENSYSTEM (SVG)
+    // =========================================================================
+    const SVG_W = 600;
+    const SVG_H = 440;
+    const PAD = { top: 32, right: 40, bottom: 38, left: 68 };
+    const PLOT_H = SVG_H - PAD.top - PAD.bottom;
+    const CENTER_X = PAD.left + (SVG_W - PAD.left - PAD.right) / 2;
+    const BOX_W = 130;
+
+    function computeAxisConfig() {
+      const s = currentTask.stats;
+      const range = Math.max(s.max - s.min, 1);
+      let step = 1;
+      if (range <= 12) step = 1;
+      else if (range <= 25) step = 2;
+      else if (range <= 55) step = 5;
+      else step = 10;
+
+      const minVal = Math.max(0, Math.floor((s.min - step) / step) * step);
+      const maxVal = Math.ceil((s.max + step) / step) * step;
+      const snap = step <= 2 ? 0.25 : (step === 5 ? 0.5 : 1);
+      axisConfig = { min: minVal, max: maxVal, step, snap };
+    }
+
+    function valToY(val) {
+      const ratio = (val - axisConfig.min) / (axisConfig.max - axisConfig.min);
+      return PAD.top + PLOT_H * (1 - ratio);
+    }
+
+    function yToVal(y) {
+      const clampedY = Math.max(PAD.top, Math.min(PAD.top + PLOT_H, y));
+      const ratio = 1 - (clampedY - PAD.top) / PLOT_H;
+      const raw = axisConfig.min + ratio * (axisConfig.max - axisConfig.min);
+      return round4(Math.round(raw / axisConfig.snap) * axisConfig.snap);
+    }
+
+    function getSvgPoint(evt) {
+      const rect = els.svg.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * SVG_W,
+        y: ((clientY - rect.top) / rect.height) * SVG_H
+      };
+    }
+
+    function updateToolButtons() {
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        const isActive = btn.dataset.tool === activeTool;
+        btn.className = isActive
+          ? 'tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border bg-indigo-600 text-white border-indigo-600 shadow-sm transition cursor-pointer'
+          : 'tool-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300 transition cursor-pointer';
+      });
+    }
+
+    els.toolBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tool-btn');
+      if (!btn) return;
+      activeTool = btn.dataset.tool;
+      updateToolButtons();
+    });
+
+    function renderSvg() {
+      const u = currentTask.context.unit;
+      let html = '';
+
+      // 1. Gitterlinien (Haupt- und Nebenlinien)
+      const totalSteps = Math.round((axisConfig.max - axisConfig.min) / axisConfig.step);
+      for (let i = 0; i <= totalSteps * 2; i++) {
+        const val = axisConfig.min + (i * axisConfig.step) / 2;
+        if (val > axisConfig.max + EPS) break;
+        const y = valToY(val);
+        const isMajor = i % 2 === 0;
+        html += `<line x1="${PAD.left}" y1="${y}" x2="${SVG_W - PAD.right}" y2="${y}" stroke="${isMajor ? '#cbd5e1' : '#e2e8f0'}" stroke-width="${isMajor ? 1.2 : 0.7}" />`;
+        if (isMajor) {
+          html += `<text x="${PAD.left - 10}" y="${y + 4}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#475569">${fmtNum(val)}</text>`;
+          html += `<line x1="${PAD.left - 4}" y1="${y}" x2="${PAD.left}" y2="${y}" stroke="#334155" stroke-width="1.5" />`;
+        }
+      }
+
+      // 2. Achsen
+      html += `<line x1="${PAD.left}" y1="${PAD.top - 10}" x2="${PAD.left}" y2="${SVG_H - PAD.bottom}" stroke="#0f172a" stroke-width="2" />`;
+      html += `<line x1="${PAD.left}" y1="${SVG_H - PAD.bottom}" x2="${SVG_W - PAD.right}" y2="${SVG_H - PAD.bottom}" stroke="#0f172a" stroke-width="2" />`;
+      html += `<text x="${PAD.left - 10}" y="${PAD.top - 15}" text-anchor="end" font-size="11" font-weight="700" fill="#0f172a">${u}</text>`;
+
+      // Mittelachse (Hilfslinie)
+      html += `<line x1="${CENTER_X}" y1="${PAD.top}" x2="${CENTER_X}" y2="${SVG_H - PAD.bottom}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 4" opacity="0.5" />`;
+
+      // 3. Korrekter Boxplot als Overlay (falls aktiviert)
+      if (showSolutionOverlay) {
+        const s = currentTask.stats;
+        const ox = CENTER_X + 12; // Leicht versetzt, damit man beides sieht
+        const yUW = valToY(s.upperWhisker);
+        const yQ3 = valToY(s.q3);
+        const yMed = valToY(s.median);
+        const yQ1 = valToY(s.q1);
+        const yLW = valToY(s.lowerWhisker);
+
+        html += `<g opacity="0.75">`;
+        // Antennen
+        html += `<line x1="${ox}" y1="${yUW}" x2="${ox}" y2="${yQ3}" stroke="#059669" stroke-width="2.5" stroke-dasharray="5 3" />`;
+        html += `<line x1="${ox}" y1="${yQ1}" x2="${ox}" y2="${yLW}" stroke="#059669" stroke-width="2.5" stroke-dasharray="5 3" />`;
+        // Whisker-Kappen
+        html += `<line x1="${ox - 28}" y1="${yUW}" x2="${ox + 28}" y2="${yUW}" stroke="#059669" stroke-width="2.5" />`;
+        html += `<line x1="${ox - 28}" y1="${yLW}" x2="${ox + 28}" y2="${yLW}" stroke="#059669" stroke-width="2.5" />`;
+        // Box
+        html += `<rect x="${ox - BOX_W / 2}" y="${yQ3}" width="${BOX_W}" height="${Math.max(2, yQ1 - yQ3)}" fill="rgba(16, 185, 129, 0.14)" stroke="#059669" stroke-width="2.5" stroke-dasharray="5 3" />`;
+        // Median
+        html += `<line x1="${ox - BOX_W / 2}" y1="${yMed}" x2="${ox + BOX_W / 2}" y2="${yMed}" stroke="#047857" stroke-width="3" />`;
+        // Ausreisser
+        s.outliers.forEach(o => {
+          html += `<circle cx="${ox}" cy="${valToY(o)}" r="6" fill="none" stroke="#059669" stroke-width="2.5" />`;
+        });
+        html += `</g>`;
+      }
+
+      // 4. Benutzer-Boxplot zeichnen
+      const d = userDrawing;
+
+      // Vertikale Antennen
+      if (d.upperWhisker !== null && d.q3 !== null) {
+        html += `<line x1="${CENTER_X}" y1="${valToY(d.upperWhisker)}" x2="${CENTER_X}" y2="${valToY(d.q3)}" stroke="#1e293b" stroke-width="2.2" />`;
+      }
+      if (d.lowerWhisker !== null && d.q1 !== null) {
+        html += `<line x1="${CENTER_X}" y1="${valToY(d.q1)}" x2="${CENTER_X}" y2="${valToY(d.lowerWhisker)}" stroke="#1e293b" stroke-width="2.2" />`;
+      }
+
+      // Box zwischen Q1 und Q3
+      if (d.q1 !== null && d.q3 !== null) {
+        const yTop = Math.min(valToY(d.q3), valToY(d.q1));
+        const h = Math.abs(valToY(d.q1) - valToY(d.q3));
+        html += `<rect x="${CENTER_X - BOX_W / 2}" y="${yTop}" width="${BOX_W}" height="${Math.max(2, h)}" fill="rgba(79, 70, 229, 0.14)" stroke="#4f46e5" stroke-width="2.5" />`;
+      }
+
+      // Einzelne ziehbare Linien & Beschriftungen
+      const elements = [
+        { key: 'upperWhisker', label: 'o. Whisker', w: 64, color: '#0f172a', strokeW: 2.5 },
+        { key: 'q3', label: 'Q₃', w: BOX_W, color: '#4f46e5', strokeW: 2.5 },
+        { key: 'median', label: 'Median', w: BOX_W, color: '#dc2626', strokeW: 3.2 },
+        { key: 'q1', label: 'Q₁', w: BOX_W, color: '#4f46e5', strokeW: 2.5 },
+        { key: 'lowerWhisker', label: 'u. Whisker', w: 64, color: '#0f172a', strokeW: 2.5 }
+      ];
+
+      elements.forEach(el => {
+        if (d[el.key] !== null) {
+          const y = valToY(d[el.key]);
+          html += `
+            <g class="draggable-handle" data-key="${el.key}" style="cursor: ns-resize;">
+              <line x1="${CENTER_X - el.w / 2}" y1="${y}" x2="${CENTER_X + el.w / 2}" y2="${y}" stroke="transparent" stroke-width="14" />
+              <line x1="${CENTER_X - el.w / 2}" y1="${y}" x2="${CENTER_X + el.w / 2}" y2="${y}" stroke="${el.color}" stroke-width="${el.strokeW}" stroke-linecap="round" />
+              <circle cx="${CENTER_X - el.w / 2}" cy="${y}" r="4.5" fill="${el.color}" />
+              <circle cx="${CENTER_X + el.w / 2}" cy="${y}" r="4.5" fill="${el.color}" />
+              <text x="${CENTER_X + BOX_W / 2 + 12}" y="${y + 4}" font-size="11" font-weight="600" fill="${el.color}">${el.label}: ${fmtNum(d[el.key])}</text>
+            </g>
+          `;
+        }
+      });
+
+      // Benutzer-Ausreisser (Kreise ○)
+      d.outliers.forEach((oVal, idx) => {
+        const y = valToY(oVal);
+        html += `
+          <g class="outlier-dot" data-oidx="${idx}" style="cursor: pointer;">
+            <circle cx="${CENTER_X}" cy="${y}" r="11" fill="transparent" />
+            <circle cx="${CENTER_X}" cy="${y}" r="6.5" fill="#ffffff" stroke="#e11d48" stroke-width="2.5" />
+            <text x="${CENTER_X + 14}" y="${y + 4}" font-size="11" font-weight="600" fill="#e11d48">○ ${fmtNum(oVal)}</text>
+          </g>
+        `;
+      });
+
+      // 5. Live-Vorschau-Linie & Tooltip beim Hovern
+      if (hoverYVal !== null && !draggingKey) {
+        const hy = valToY(hoverYVal);
+        html += `<line x1="${PAD.left}" y1="${hy}" x2="${SVG_W - PAD.right}" y2="${hy}" stroke="#6366f1" stroke-width="1.2" stroke-dasharray="4 3" pointer-events="none" />`;
+        html += `
+          <g pointer-events="none">
+            <rect x="${PAD.left + 6}" y="${hy - 22}" width="84" height="19" rx="5" fill="#1e293b" />
+            <text x="${PAD.left + 48}" y="${hy - 9}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" font-weight="600" fill="#ffffff">y = ${fmtNum(hoverYVal)}</text>
+          </g>
+        `;
+      }
+
+      els.svg.innerHTML = html;
+    }
+
+    // SVG Interaktionen (Klicken & Ziehen mit Maus und Touch)
+    function handleSvgPointerDown(evt) {
+      evt.preventDefault();
+      const target = evt.target;
+
+      // 1. Klick auf bestehenden Ausreisser -> entfernen
+      const outGroup = target.closest('.outlier-dot');
+      if (outGroup) {
+        const idx = Number(outGroup.dataset.oidx);
+        userDrawing.outliers.splice(idx, 1);
+        renderSvg();
+        return;
+      }
+
+      // 2. Ziehen einer bestehenden Linie starten
+      const handleGroup = target.closest('.draggable-handle');
+      if (handleGroup) {
+        draggingKey = handleGroup.dataset.key;
+        activeTool = draggingKey;
+        updateToolButtons();
+        return;
+      }
+
+      // 3. Neues Element an Klickposition setzen
+      const pt = getSvgPoint(evt);
+      const val = yToVal(pt.y);
+      if (activeTool === 'outlier') {
+        // Prüfen, ob schon nahe ein Ausreisser liegt
+        const existingIdx = userDrawing.outliers.findIndex(v => Math.abs(v - val) <= axisConfig.snap * 0.6);
+        if (existingIdx >= 0) {
+          userDrawing.outliers.splice(existingIdx, 1);
+        } else {
+          userDrawing.outliers.push(val);
+        }
+      } else {
+        userDrawing[activeTool] = val;
+        draggingKey = activeTool;
+      }
+      renderSvg();
+    }
+
+    function handleSvgPointerMove(evt) {
+      const pt = getSvgPoint(evt);
+      const val = yToVal(pt.y);
+      if (draggingKey) {
+        evt.preventDefault();
+        userDrawing[draggingKey] = val;
+        renderSvg();
+      } else {
+        hoverYVal = val;
+        renderSvg();
+      }
+    }
+
+    function handleSvgPointerUp() {
+      draggingKey = null;
+    }
+
+    els.svg.addEventListener('mousedown', handleSvgPointerDown);
+    els.svg.addEventListener('mousemove', handleSvgPointerMove);
+    window.addEventListener('mouseup', handleSvgPointerUp);
+    els.svg.addEventListener('mouseleave', () => {
+      hoverYVal = null;
+      renderSvg();
+    });
+
+    els.svg.addEventListener('touchstart', handleSvgPointerDown, { passive: false });
+    els.svg.addEventListener('touchmove', handleSvgPointerMove, { passive: false });
+    window.addEventListener('touchend', handleSvgPointerUp);
+
+    // Zeichnung prüfen
+    els.checkDrawBtn.addEventListener('click', () => {
+      const s = currentTask.stats;
+      const d = userDrawing;
+      const tol = Math.max(axisConfig.snap, (axisConfig.max - axisConfig.min) * 0.025);
+      const msgs = [];
+      let allOk = true;
+
+      const checks = [
+        { key: 'upperWhisker', name: 'Oberer Whisker', expected: s.upperWhisker },
+        { key: 'q3', name: 'Q₃ (Box oben)', expected: s.q3 },
+        { key: 'median', name: 'Median', expected: s.median },
+        { key: 'q1', name: 'Q₁ (Box unten)', expected: s.q1 },
+        { key: 'lowerWhisker', name: 'Unterer Whisker', expected: s.lowerWhisker }
+      ];
+
+      checks.forEach(c => {
+        if (d[c.key] === null) {
+          allOk = false;
+          msgs.push(`<div class="text-rose-700">✗ <strong>${c.name}:</strong> Noch nicht eingezeichnet.</div>`);
+        } else if (Math.abs(d[c.key] - c.expected) <= tol) {
+          msgs.push(`<div class="text-emerald-700">✓ <strong>${c.name}:</strong> Sehr gut eingezeichnet (${fmtNum(d[c.key])}).</div>`);
+        } else {
+          allOk = false;
+          msgs.push(`<div class="text-rose-700">✗ <strong>${c.name}:</strong> Dein Wert liegt bei ${fmtNum(d[c.key])}, erwartet wird ${fmtNum(c.expected)}.</div>`);
+        }
+      });
+
+      // Ausreisser prüfen
+      const expOut = [...s.outliers].sort((a, b) => a - b);
+      const usrOut = [...d.outliers].sort((a, b) => a - b);
+      const outMatch = expOut.length === usrOut.length &&
+        expOut.every((v, i) => Math.abs(v - usrOut[i]) <= tol);
+
+      if (outMatch) {
+        msgs.push(`<div class="text-emerald-700">✓ <strong>Ausreisser:</strong> Korrekt (${expOut.length === 0 ? 'keine' : expOut.map(fmtNum).join(', ')}).</div>`);
+      } else {
+        allOk = false;
+        msgs.push(`<div class="text-rose-700">✗ <strong>Ausreisser:</strong> Erwartet werden ${expOut.length === 0 ? 'keine Ausreisser' : expOut.map(fmtNum).join(', ')}.</div>`);
+      }
+
+      els.drawFeedback.innerHTML = msgs.join('');
+      els.drawFeedback.className = `mt-4 rounded-xl p-4 text-sm space-y-1.5 border ${
+        allOk ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'
+      }`;
+    });
+
+    els.toggleOverlayBtn.addEventListener('click', () => {
+      showSolutionOverlay = !showSolutionOverlay;
+      els.toggleOverlayBtn.textContent = showSolutionOverlay
+        ? 'Korrekten Boxplot ausblenden'
+        : 'Korrekten Boxplot einblenden';
+      renderSvg();
+    });
+
+    els.resetDrawBtn.addEventListener('click', () => {
+      userDrawing = { upperWhisker: null, q3: null, median: null, q1: null, lowerWhisker: null, outliers: [] };
+      els.drawFeedback.classList.add('hidden');
+      renderSvg();
+    });
+
+    // =========================================================================
+    // 9. SCHRITT 4: PRÜFUNGS-VERSTÄNDNISFRAGEN
+    // =========================================================================
+    function generateAndRenderStatements() {
+      const s = currentTask.stats;
+      const u = currentTask.context.unit;
+      const hasUpperOutlier = s.outliers.some(o => o > s.upperWhisker);
+
+      currentStatements = [
+        {
+          text: `Die mittleren 50 % der Daten liegen zwischen ${fmtNum(s.q1)} ${u} und ${fmtNum(s.q3)} ${u}.`,
+          isTrue: true,
+          reason: `Richtig! Die Box reicht von Q₁ (${fmtNum(s.q1)}) bis Q₃ (${fmtNum(s.q3)}) und umfasst immer die mittleren 50 % der Daten.`
+        },
+        hasUpperOutlier
+          ? {
+              text: `Der obere Whisker endet beim Maximum (${fmtNum(s.max)} ${u}).`,
+              isTrue: false,
+              reason: `Falsch! ${fmtNum(s.max)} ${u} liegt über der oberen Grenze (${fmtNum(s.upperBound)}) und ist ein Ausreisser. Der obere Whisker endet bei ${fmtNum(s.upperWhisker)} ${u}.`
+            }
+          : {
+              text: `Mindestens die Hälfte der Werte ist grösser oder gleich dem Median (${fmtNum(s.median)} ${u}).`,
+              isTrue: true,
+              reason: `Richtig! Der Median teilt die geordnete Datenreihe genau in der Mitte (mindestens 50 % sind ≥ Median).`
+            },
+        {
+          text: s.outliers.length > 0
+            ? `In diesem Datensatz gibt es genau ${s.outliers.length} Ausreisser.`
+            : `In diesem Datensatz gibt es mindestens einen Ausreisser nach oben.`,
+          isTrue: s.outliers.length > 0,
+          reason: s.outliers.length > 0
+            ? `Richtig! Die Ausreisser sind: ${s.outliers.map(fmtNum).join(', ')} ${u}.`
+            : `Falsch! Alle Messwerte liegen innerhalb der Grenzen [${fmtNum(s.lowerBound)}, ${fmtNum(s.upperBound)}].`
+        }
+      ];
+
+      els.statementsList.innerHTML = '';
+      els.statementsSummary.textContent = '';
+
+      currentStatements.forEach((st, idx) => {
+        const div = document.createElement('div');
+        div.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200';
+        div.innerHTML = `
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="stmt_${idx}" class="mt-1 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 cursor-pointer" />
+            <span class="text-sm text-slate-800 leading-snug">${st.text}</span>
+          </label>
+          <div id="stmt_fb_${idx}" class="hidden mt-2 ml-7 text-xs font-medium"></div>
+        `;
+        els.statementsList.appendChild(div);
+      });
+    }
+
+    els.checkStatementsBtn.addEventListener('click', () => {
+      let okCount = 0;
+      currentStatements.forEach((st, idx) => {
+        const checked = document.getElementById(`stmt_${idx}`).checked;
+        const fb = document.getElementById(`stmt_fb_${idx}`);
+        const isCorrect = checked === st.isTrue;
+        if (isCorrect) okCount++;
+        fb.textContent = (isCorrect ? '✓ ' : '✗ ') + st.reason;
+        fb.className = `mt-2 ml-7 text-xs font-medium ${isCorrect ? 'text-emerald-700' : 'text-rose-600'}`;
+      });
+      els.statementsSummary.textContent = `${okCount} von ${currentStatements.length} Aussagen richtig`;
+      els.statementsSummary.className = `text-sm font-bold ${okCount === currentStatements.length ? 'text-emerald-700' : 'text-amber-700'}`;
+    });
+
+    // =========================================================================
+    // 10. INITIALISIERUNG
+    // =========================================================================
+    els.newTaskBtn.addEventListener('click', loadNewTask);
+    els.modeSelect.addEventListener('change', loadNewTask);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadNewTask();
+    });
+  </script>
+</body>
+</html>
